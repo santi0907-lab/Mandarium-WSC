@@ -1,0 +1,1658 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mandarium — WSC Datapack Builder (v88)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        mandarin: {
+                            50: '#fff7ed',
+                            100: '#ffedd5',
+                            200: '#fed7aa',
+                            300: '#fdba74',
+                            400: '#fb923c',
+                            500: '#f97316',
+                            600: '#ea580c',
+                            700: '#c2410c',
+                            800: '#9a3412',
+                            900: '#7c2d12',
+                        },
+                        leaf: {
+                            400: '#4ade80',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- JSZip via CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <!-- Lucide Icons via CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Variables de tema para consistencia visual */
+        :root {
+            --brand-orange: #F97316;
+            --brand-green: #15803D;
+        }
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Scrollbars discretas */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        .dark ::-webkit-scrollbar-track { background: #0f172a; }
+        .dark ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+        .dark ::-webkit-scrollbar-thumb:hover { background: #F97316; }
+        ::-webkit-scrollbar-track { background: #fff7ed; }
+        ::-webkit-scrollbar-thumb { background: #fdba74; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #F97316; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Sliders cómodos para PC y Android */
+        input[type="range"].m-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 8px;
+            border-radius: 9999px;
+            outline: none;
+        }
+        input[type="range"].m-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #F97316;
+            border: 3px solid #ffffff;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(249, 115, 22, 0.45);
+            transition: transform 0.12s ease;
+        }
+        input[type="range"].m-slider::-webkit-slider-thumb:active { transform: scale(1.15); }
+        input[type="range"].m-slider.pot-slider::-webkit-slider-thumb {
+            background: #15803D;
+            box-shadow: 0 2px 8px rgba(21, 128, 61, 0.45);
+        }
+
+        /* Confeti Easter Egg */
+        @keyframes mandarin-fall {
+            0% { transform: translateY(-15vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+        }
+        .confetti-piece {
+            position: fixed;
+            top: -12px;
+            z-index: 9999;
+            pointer-events: none;
+            animation: mandarin-fall linear forwards;
+        }
+
+        /* Safe area inferior para Android con gestos */
+        .pb-safe { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+    </style>
+</head>
+<body class="bg-orange-50/40 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen transition-colors duration-200 antialiased selection:bg-mandarin-500 selection:text-white">
+
+    <div class="flex min-h-screen">
+
+        <!-- ======================================================= -->
+        <!-- BARRA LATERAL FIJA (PC / ESCRITORIO)                    -->
+        <!-- ======================================================= -->
+        <aside class="hidden lg:flex flex-col w-64 shrink-0 bg-white dark:bg-slate-900 border-r border-orange-200/70 dark:border-slate-800 sticky top-0 h-screen z-30">
+            <!-- Logo Mandarium (Easter Egg 5 clics) -->
+            <div class="p-5 border-b border-orange-100 dark:border-slate-800">
+                <button type="button" onclick="handleMandarinLogoTap()" title="Mandarium" class="w-full flex items-center gap-3 text-left group cursor-pointer focus:outline-none">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-mandarin-400 to-mandarin-600 flex items-center justify-center shadow-lg shadow-mandarin-500/25 group-active:scale-95 transition">
+                        <svg viewBox="0 0 64 64" class="w-8 h-8" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M32 18C32 11 39 7 47 9C45 16 39 20 32 18Z" fill="#15803D"/>
+                            <path d="M31 19C30 14 27 11 24 9" stroke="#7c2d12" stroke-width="3.5" stroke-linecap="round"/>
+                            <circle cx="32" cy="37" r="19" fill="#F97316"/>
+                            <ellipse cx="24" cy="29" rx="5" ry="3" transform="rotate(-30 24 29)" fill="#ffedd5" fill-opacity="0.65"/>
+                            <circle cx="40" cy="42" r="1.4" fill="#c2410c" fill-opacity="0.5"/>
+                            <circle cx="35" cy="47" r="1.2" fill="#c2410c" fill-opacity="0.5"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="block text-lg font-black tracking-tight text-slate-900 dark:text-white leading-tight">Mandarium</span>
+                        <span class="inline-flex items-center gap-1 text-[11px] font-bold text-mandarin-600 dark:text-mandarin-400">
+                            WSC Builder <span class="px-1.5 rounded bg-leaf-700/15 text-leaf-700 dark:text-leaf-400">v88</span>
+                        </span>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Las 7 pestañas en PC -->
+            <nav class="flex-1 overflow-y-auto p-3 space-y-1">
+                <button data-tab="inicio" onclick="switchTab('inicio')" class="nav-btn-desktop w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Inicio
+                </button>
+                <button data-tab="clubes" onclick="switchTab('clubes')" class="nav-btn-desktop w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer">
+                    <span class="flex items-center gap-3"><i data-lucide="shield" class="w-4 h-4"></i> Clubes</span>
+                    <span id="d-badge-clubs" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-orange-100 dark:bg-slate-800 text-mandarin-600 dark:text-mandarin-400">0</span>
+                </button>
+                <button data-tab="jugadores" onclick="switchTab('jugadores')" class="nav-btn-desktop w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer">
+                    <span class="flex items-center gap-3"><i data-lucide="users" class="w-4 h-4"></i> Jugadores</span>
+                    <span id="d-badge-players" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-orange-100 dark:bg-slate-800 text-mandarin-600 dark:text-mandarin-400">0</span>
+                </button>
+                <button data-tab="estadios" onclick="switchTab('estadios')" class="nav-btn-desktop w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer">
+                    <span class="flex items-center gap-3"><i data-lucide="landmark" class="w-4 h-4"></i> Estadios</span>
+                    <span id="d-badge-stadiums" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-orange-100 dark:bg-slate-800 text-mandarin-600 dark:text-mandarin-400">0</span>
+                </button>
+                <button data-tab="ligas" onclick="switchTab('ligas')" class="nav-btn-desktop w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer">
+                    <span class="flex items-center gap-3"><i data-lucide="trophy" class="w-4 h-4"></i> Ligas</span>
+                    <span id="d-badge-leagues" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-orange-100 dark:bg-slate-800 text-mandarin-600 dark:text-mandarin-400">0</span>
+                </button>
+                <button data-tab="webp" onclick="switchTab('webp')" class="nav-btn-desktop w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer">
+                    <span class="flex items-center gap-3"><i data-lucide="image" class="w-4 h-4"></i> .webp</span>
+                    <span id="d-badge-images" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-orange-100 dark:bg-slate-800 text-mandarin-600 dark:text-mandarin-400">0</span>
+                </button>
+                <button data-tab="opciones" onclick="switchTab('opciones')" class="nav-btn-desktop w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer">
+                    <i data-lucide="settings" class="w-4 h-4"></i> Opciones
+                </button>
+            </nav>
+
+            <!-- Botón Exportar ZIP (Sin botón de tema aquí, está en Opciones) -->
+            <div class="p-4 border-t border-orange-100 dark:border-slate-800 space-y-2">
+                <button onclick="resequenceAllIds(true)" class="w-full py-2 px-3 rounded-xl bg-orange-50 dark:bg-slate-800 hover:bg-orange-100 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-2 transition cursor-pointer">
+                    <i data-lucide="wand-2" class="w-3.5 h-3.5 text-mandarin-500"></i> Reajustar IDs
+                </button>
+                <button onclick="exportZip()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-mandarin-500 to-mandarin-600 hover:from-mandarin-400 hover:to-mandarin-500 text-white font-extrabold text-sm shadow-lg shadow-mandarin-500/25 flex items-center justify-center gap-2 transition cursor-pointer">
+                    <i data-lucide="download" class="w-4 h-4"></i> Exportar ZIP
+                </button>
+            </div>
+        </aside>
+
+        <!-- ======================================================= -->
+        <!-- ÁREA PRINCIPAL                                          -->
+        <!-- ======================================================= -->
+        <div class="flex-1 flex flex-col min-w-0">
+
+            <!-- HEADER MÓVIL (Limpio: sin botón de tema) -->
+            <header class="lg:hidden sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-orange-200/70 dark:border-slate-800 px-3.5 py-2.5 flex items-center justify-between">
+                <button type="button" onclick="handleMandarinLogoTap()" class="flex items-center gap-2.5 cursor-pointer focus:outline-none">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-mandarin-400 to-mandarin-600 flex items-center justify-center shadow-md shadow-mandarin-500/20">
+                        <svg viewBox="0 0 64 64" class="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M32 18C32 11 39 7 47 9C45 16 39 20 32 18Z" fill="#15803D"/>
+                            <path d="M31 19C30 14 27 11 24 9" stroke="#7c2d12" stroke-width="3.5" stroke-linecap="round"/>
+                            <circle cx="32" cy="37" r="19" fill="#F97316"/>
+                            <ellipse cx="24" cy="29" rx="5" ry="3" transform="rotate(-30 24 29)" fill="#ffedd5" fill-opacity="0.65"/>
+                        </svg>
+                    </div>
+                    <div class="text-left">
+                        <span class="block text-base font-black tracking-tight text-slate-900 dark:text-white leading-none">Mandarium</span>
+                        <span class="text-[10px] font-bold text-mandarin-600 dark:text-mandarin-400">WSC Datapack v88</span>
+                    </div>
+                </button>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="resequenceAllIds(true)" aria-label="Reajustar IDs" class="p-2 rounded-xl bg-orange-50 dark:bg-slate-800 text-mandarin-600 dark:text-mandarin-400 border border-orange-200/70 dark:border-slate-700 cursor-pointer">
+                        <i data-lucide="wand-2" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="exportZip()" aria-label="Exportar ZIP" class="px-3 py-2 rounded-xl bg-mandarin-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-md shadow-mandarin-500/20 cursor-pointer">
+                        <i data-lucide="download" class="w-4 h-4"></i> ZIP
+                    </button>
+                </div>
+            </header>
+
+            <!-- CONTENIDO -->
+            <main class="flex-1 w-full max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 pb-24 lg:pb-10 space-y-6">
+
+                <!-- 1. INICIO (DASHBOARD) -->
+                <section id="tab-inicio" class="tab-panel space-y-5">
+                    <!-- Banner Hero -->
+                    <div class="rounded-3xl bg-gradient-to-br from-mandarin-500 via-mandarin-600 to-orange-700 text-white p-5 sm:p-7 shadow-xl shadow-mandarin-500/20 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/20 text-[11px] font-bold mb-2">
+                                <span class="w-2 h-2 rounded-full bg-leaf-400"></span> WSC Datapack Builder v88
+                            </span>
+                            <h1 class="text-2xl sm:text-3xl font-black tracking-tight">Panel de Mandarium</h1>
+                            <p class="text-orange-100 text-xs sm:text-sm mt-1 max-w-xl">
+                                Listo para proyectos gigantes en PC y Android: IDs automáticas, plantillas base de 18+ jugadores, validador y exportación ZIP real.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap gap-2 shrink-0">
+                            <button onclick="loadSampleTemplate()" class="px-4 py-2.5 rounded-xl bg-white text-mandarin-700 hover:bg-orange-50 font-extrabold text-xs sm:text-sm shadow-md flex items-center gap-2 cursor-pointer">
+                                <i data-lucide="sparkles" class="w-4 h-4"></i> Cargar Plantilla de Ejemplo
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tarjetas resumen -->
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                        <button onclick="switchTab('clubes')" class="bg-white dark:bg-slate-900 border border-orange-200/70 dark:border-slate-800 hover:border-mandarin-400 rounded-2xl p-4 text-left shadow-sm transition cursor-pointer">
+                            <span class="inline-flex p-2 rounded-xl bg-mandarin-500/15 text-mandarin-600 dark:text-mandarin-400 mb-2"><i data-lucide="shield" class="w-5 h-5"></i></span>
+                            <p id="stat-clubs" class="text-2xl font-black text-slate-900 dark:text-white">0</p>
+                            <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Clubes</p>
+                        </button>
+                        <button onclick="switchTab('jugadores')" class="bg-white dark:bg-slate-900 border border-orange-200/70 dark:border-slate-800 hover:border-leaf-600 rounded-2xl p-4 text-left shadow-sm transition cursor-pointer">
+                            <span class="inline-flex p-2 rounded-xl bg-leaf-700/15 text-leaf-700 dark:text-leaf-400 mb-2"><i data-lucide="users" class="w-5 h-5"></i></span>
+                            <p id="stat-players" class="text-2xl font-black text-slate-900 dark:text-white">0</p>
+                            <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Jugadores</p>
+                        </button>
+                        <button onclick="switchTab('estadios')" class="bg-white dark:bg-slate-900 border border-orange-200/70 dark:border-slate-800 hover:border-amber-400 rounded-2xl p-4 text-left shadow-sm transition cursor-pointer">
+                            <span class="inline-flex p-2 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 mb-2"><i data-lucide="landmark" class="w-5 h-5"></i></span>
+                            <p id="stat-stadiums" class="text-2xl font-black text-slate-900 dark:text-white">0</p>
+                            <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Estadios</p>
+                        </button>
+                        <button onclick="switchTab('ligas')" class="bg-white dark:bg-slate-900 border border-orange-200/70 dark:border-slate-800 hover:border-purple-400 rounded-2xl p-4 text-left shadow-sm transition cursor-pointer">
+                            <span class="inline-flex p-2 rounded-xl bg-purple-500/15 text-purple-600 dark:text-purple-400 mb-2"><i data-lucide="trophy" class="w-5 h-5"></i></span>
+                            <p id="stat-leagues" class="text-2xl font-black text-slate-900 dark:text-white">0</p>
+                            <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Ligas</p>
+                        </button>
+                        <button onclick="switchTab('webp')" class="col-span-2 sm:col-span-1 bg-white dark:bg-slate-900 border border-orange-200/70 dark:border-slate-800 hover:border-sky-400 rounded-2xl p-4 text-left shadow-sm transition cursor-pointer">
+                            <span class="inline-flex p-2 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400 mb-2"><i data-lucide="image" class="w-5 h-5"></i></span>
+                            <p id="stat-images" class="text-2xl font-black text-slate-900 dark:text-white">0</p>
+                            <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Imágenes .webp</p>
+                        </button>
+                    </div>
+
+                    <!-- Validador Pre-Exportación -->
+                    <div class="bg-white dark:bg-slate-900 border border-orange-200/70 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <h2 class="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+                                <i data-lucide="shield-check" class="w-5 h-5 text-leaf-700 dark:text-leaf-400"></i>
+                                Validador Pre-Exportación
+                            </h2>
+                            <button onclick="runValidator()" class="px-3.5 py-1.5 rounded-xl bg-orange-50 dark:bg-slate-800 hover:bg-orange-100 dark:hover:bg-slate-700 text-xs font-bold text-mandarin-600 dark:text-mandarin-400 cursor-pointer">
+                                Verificar ahora
+                            </button>
+                        </div>
+                        <div id="validator-results" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+                    </div>
+
+                    <!-- Editor settings.csv + Backup JSON / ZIP -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                        <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-orange-200/70 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+                            <h2 class="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                                <i data-lucide="file-text" class="w-4 h-4 text-mandarin-500"></i>
+                                Datos del Datapack (settings.csv)
+                            </h2>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Nombre / ID</label>
+                                    <input type="text" id="set-id" oninput="updateSettings()" placeholder="mandarium_2026"
+                                           class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:border-mandarin-500 outline-none text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Versión</label>
+                                    <input type="text" id="set-version" oninput="updateSettings()" placeholder="1.0"
+                                           class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:border-mandarin-500 outline-none text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Autor</label>
+                                    <input type="text" id="set-author" oninput="updateSettings()" placeholder="Tu nombre"
+                                           class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:border-mandarin-500 outline-none text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Base (Template)</label>
+                                    <select id="set-template" onchange="updateSettings()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm cursor-pointer">
+                                        <option value="default">default (Actual)</option>
+                                        <option value="1998">1998 (Retro)</option>
+                                        <option value="2006">2006 (Retro)</option>
+                                    </select>
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Descripción</label>
+                                    <input type="text" id="set-notes" oninput="updateSettings()" placeholder="Plantillas actualizadas y medias realistas"
+                                           class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:border-mandarin-500 outline-none text-sm">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-orange-200/70 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-4">
+                            <div>
+                                <h2 class="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                                    <i data-lucide="folder-archive" class="w-4 h-4 text-leaf-700 dark:text-leaf-400"></i>
+                                    Exportar / Copias de seguridad
+                                </h2>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Descarga el <code>.zip</code> listo para WSC o guarda un backup <code>.json</code> para pasar tu proyecto entre PC y Android.</p>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <button onclick="exportZip()" class="col-span-2 py-3 rounded-xl bg-mandarin-500 hover:bg-mandarin-600 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-md shadow-mandarin-500/20 cursor-pointer">
+                                    <i data-lucide="download" class="w-4 h-4"></i> Exportar ZIP (.zip)
+                                </button>
+                                <label class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                                    <i data-lucide="folder-up" class="w-4 h-4 text-mandarin-500"></i> Importar ZIP
+                                    <input type="file" accept=".zip" class="hidden" onchange="importZipFile(event)">
+                                </label>
+                                <button onclick="exportJsonBackup()" class="py-2.5 px-3 rounded-xl bg-leaf-700/15 hover:bg-leaf-700/25 text-leaf-700 dark:text-leaf-400 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                                    <i data-lucide="save" class="w-4 h-4"></i> Backup JSON
+                                </button>
+                                <label class="col-span-2 py-2.5 px-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 hover:border-mandarin-500 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                                    <i data-lucide="upload" class="w-4 h-4 text-leaf-600 dark:text-leaf-400"></i> Restaurar Backup (.json)
+                                    <input type="file" accept=".json" class="hidden" onchange="importJsonBackup(event)">
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. CLUBES (CON GENERADOR +18) -->
+                <section id="tab-clubes" class="tab-panel hidden space-y-5">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                        <!-- Formulario Club -->
+                        <form onsubmit="saveClub(event)" class="lg:col-span-4 bg-white dark:bg-slate-900 border border-orange-200/70 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3.5 lg:sticky lg:top-6">
+                            <div class="flex items-center justify-between border-b border-orange-100 dark:border-slate-800 pb-3">
+                                <h2 id="club-form-title" class="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                                    <i data-lucide="shield" class="w-4 h-4 text-mandarin-500"></i> Nuevo Club
+                                </h2>
+                                <span id="club-id-badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-lg bg-mandarin-500/15 text-mandarin-600 dark:text-mandarin-400">ID #1</span>
+                            </div>
+                            <input type="hidden" id="club-edit-id">
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Nombre *</label>
+                                <input type="text" id="club-name" required placeholder="Ej: Real Madrid"
+                                       class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:border-mandarin-500 outline-none text-sm">
+                            </div>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Abreviatura</label>
+                                    <input type="text" id="club-short" placeholder="RMA" maxlength="6"
+                                           class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 outline-none text-sm uppercase">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">País</label>
+                                    <input type="text" id="club-country" placeholder="ESP"
+                                           class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 outline-none text-sm uppercase">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Estadio (por nombre)</label>
+                                <select id="club-stadium" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm cursor-pointer">
+                                    <option value="">Sin estadio</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Liga (por nombre)</label>
+                                <select id="club-league" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm cursor-pointer">
+                                    <option value="">Sin liga</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Presupuesto / Nivel (1-100)</label>
+                                <input type="number" id="club-level" min="1" max="100" value="70"
+                                       class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm">
+                            </div>
+                            <div class="flex gap-2">
+                                <button type="submit" class="flex-1 py-2.5 rounded-xl bg-mandarin-500 hover:bg-mandarin-600 text-white font-bold text-sm cursor-pointer">Guardar Club</button>
+                                <button type="button" id="club-cancel-btn" onclick="resetClubForm()" class="hidden px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold cursor-pointer">Cancelar</button>
+                            </div>
+                        </form>
+
+                        <!-- Lista Clubes -->
+                        <div class="lg:col-span-8 bg-white dark:bg-slate-900 border border-orange-200/70 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h3 class="text-base font-black text-slate-900 dark:text-white">Clubes (<span id="clubs-count">0</span>)</h3>
+                                <div class="flex flex-wrap gap-2">
+                                    <button onclick="openSquadModal('all')" class="px-3 py-1.5 rounded-xl bg-leaf-700 hover:bg-leaf-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                                        <i data-lucide="users" class="w-3.5 h-3.5"></i> Completar Plantillas (&lt;18)
+                                    </button>
+                                    <button onclick="openBulkModal('clubs')" class="px-3 py-1.5 rounded-xl bg-orange-50 dark:bg-slate-800 text-mandarin-600 dark:text-mandarin-400 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                                        <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> CSV
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <div class="relative flex-1">
+                                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                                    <input type="text" id="club-search" oninput="pagination.clubs=1;renderClubs()" placeholder="Buscar club por nombre, país o liga..."
+                                           class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 outline-none text-xs">
+                                </div>
+                                <select id="club-page-size" onchange="pageSize.clubs=Number(this.value);pagination.clubs=1;renderClubs()" class="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs cursor-pointer">
+                                    <option value="25">25 / pág</option>
+                                    <option value="50">50 / pág</option>
+                                    <option value="100">100 / pág</option>
+                                </select>
+                            </div>
+
+                            <div id="clubs-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                            <div id="clubs-pagination" class="flex items-center justify-between pt-2 text-xs"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. JUGADORES -->
+                <section id="tab-jugadores" class="tab-panel hidden space-y-5">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                        <form onsubmit="savePlayer(event)" class="lg:col-span-5 bg-white dark:bg-slate-900 border border-orange-200/70 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3.5 lg:sticky lg:top-6">
+                            <div class="flex items-center justify-between border-b border-orange-100 dark:border-slate-800 pb-3">
+                                <h2 id="player-form-title" class="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                                    <i data-lucide="user-plus" class="w-4 h-4 text-leaf-700 dark:text-leaf-400"></i> Nuevo Jugador
+                                </h2>
+                                <span id="player-id-badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-lg bg-leaf-700/15 text-leaf-700 dark:text-leaf-400">ID #1</span>
+                            </div>
+                            <input type="hidden" id="p-edit-id">
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Nombre completo *</label>
+                                <input type="text" id="p-name" required placeholder="Ej: Lamine Yamal"
+                                       class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 outline-none text-sm">
+                            </div>
+                            <div class="grid grid-cols-3 gap-2">
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Posición</label>
+                                    <select id="p-pos" class="w-full px-2 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm cursor-pointer">
+                                        <option value="POR">POR</option>
+                                        <option value="DEF">DEF</option>
+                                        <option value="MED" selected>MED</option>
+                                        <option value="DEL">DEL</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Edad</label>
+                                    <input type="number" id="p-age" min="14" max="50" value="20"
+                                           class="w-full px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">País</label>
+                                    <input type="text" id="p-nat" placeholder="ESP"
+                                           class="w-full px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm uppercase">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Club (por nombre)</label>
+                                <select id="p-club" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm cursor-pointer">
+                                    <option value="">Agente libre</option>
+                                </select>
+                            </div>
+
+                            <!-- MEDIA (OVR) -->
+                            <div class="bg-orange-50/70 dark:bg-slate-950 border border-orange-200/70 dark:border-slate-800 rounded-xl p-3.5 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <label class="text-xs font-extrabold uppercase text-mandarin-600 dark:text-mandarin-400">Media (OVR)</label>
+                                    <div class="flex items-center gap-2">
+                                        <span id="p-ovr-badge" class="px-2 py-0.5 rounded-md text-xs font-black bg-mandarin-500 text-white">75</span>
+                                        <input type="number" id="p-ovr-num" min="1" max="99" value="75" oninput="syncRating('ovr', this.value)"
+                                               class="w-16 px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-center font-black text-sm">
+                                    </div>
+                                </div>
+                                <input type="range" id="p-ovr-slider" min="1" max="99" value="75" oninput="syncRating('ovr', this.value)" class="w-full m-slider bg-orange-200 dark:bg-slate-800">
+                            </div>
+
+                            <!-- POTENCIAL -->
+                            <div class="bg-green-50/70 dark:bg-slate-950 border border-green-200/70 dark:border-slate-800 rounded-xl p-3.5 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <label class="text-xs font-extrabold uppercase text-leaf-700 dark:text-leaf-400">Potencial (POT)</label>
+                                    <div class="flex items-center gap-2">
+                                        <span id="p-pot-badge" class="px-2 py-0.5 rounded-md text-xs font-black bg-leaf-700 text-white">85</span>
+                                        <input type="number" id="p-pot-num" min="1" max="99" value="85" oninput="syncRating('pot', this.value)"
+                                               class="w-16 px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-center font-black text-sm">
+                                    </div>
+                                </div>
+                                <input type="range" id="p-pot-slider" min="1" max="99" value="85" oninput="syncRating('pot', this.value)" class="w-full m-slider pot-slider bg-green-200 dark:bg-slate-800">
+                                <div class="flex flex-wrap gap-1.5 pt-1">
+                                    <button type="button" onclick="quickSetPotential('equal')" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-bold cursor-pointer">= Media</button>
+                                    <button type="button" onclick="quickSetPotential(5)" class="px-2.5 py-1 rounded-lg bg-leaf-700/15 text-leaf-700 dark:text-leaf-400 text-[11px] font-bold cursor-pointer">+5</button>
+                                    <button type="button" onclick="quickSetPotential(10)" class="px-2.5 py-1 rounded-lg bg-leaf-700/15 text-leaf-700 dark:text-leaf-400 text-[11px] font-bold cursor-pointer">+10</button>
+                                    <button type="button" onclick="quickSetPotential(15)" class="px-2.5 py-1 rounded-lg bg-leaf-700/15 text-leaf-700 dark:text-leaf-400 text-[11px] font-bold cursor-pointer">+15</button>
+                                    <button type="button" onclick="quickSetPotential('auto')" class="px-2.5 py-1 rounded-lg bg-mandarin-500/15 text-mandarin-600 dark:text-mandarin-400 text-[11px] font-bold cursor-pointer">Según edad</button>
+                                </div>
+                            </div>
+
+                            <div class="flex gap-2">
+                                <button type="submit" class="flex-1 py-2.5 rounded-xl bg-mandarin-500 hover:bg-mandarin-600 text-white font-bold text-sm cursor-pointer">Guardar Jugador</button>
+                                <button type="button" id="p-cancel-btn" onclick="resetPlayerForm()" class="hidden px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold cursor-pointer">Cancelar</button>
+                            </div>
+                        </form>
+
+                        <!-- Lista Jugadores Paginada -->
+                        <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-orange-200/70 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h3 class="text-base font-black text-slate-900 dark:text-white">Jugadores (<span id="players-count">0</span>)</h3>
+                                <button onclick="openBulkModal('players')" class="px-3 py-1.5 rounded-xl bg-orange-50 dark:bg-slate-800 text-mandarin-600 dark:text-mandarin-400 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Importar CSV
+                                </button>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                                <div class="sm:col-span-5 relative">
+                                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                                    <input type="text" id="player-search" oninput="pagination.players=1;renderPlayers()" placeholder="Buscar jugador..."
+                                           class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 outline-none text-xs">
+                                </div>
+                                <select id="player-filter-club" onchange="pagination.players=1;renderPlayers()" class="sm:col-span-4 px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs cursor-pointer">
+                                    <option value="">Todos los clubes</option>
+                                </select>
+                                <select id="player-page-size" onchange="pageSize.players=Number(this.value);pagination.players=1;renderPlayers()" class="sm:col-span-3 px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs cursor-pointer">
+                                    <option value="25">25 / pág</option>
+                                    <option value="50">50 / pág</option>
+                                    <option value="100">100 / pág</option>
+                                </select>
+                            </div>
+
+                            <div id="players-list" class="space-y-2"></div>
+                            <div id="players-pagination" class="flex items-center justify-between pt-2 text-xs"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. ESTADIOS -->
+                <section id="tab-estadios" class="tab-panel hidden space-y-5">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                        <form onsubmit="saveStadium(event)" class="lg:col-span-4 bg-white dark:bg-slate-900 border border-orange-200/70 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3.5">
+                            <div class="flex items-center justify-between border-b border-orange-100 dark:border-slate-800 pb-3">
+                                <h2 class="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                                    <i data-lucide="landmark" class="w-4 h-4 text-amber-500"></i> Estadio
+                                </h2>
+                                <span id="stad-id-badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400">ID #1</span>
+                            </div>
+                            <input type="hidden" id="stad-edit-id">
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Nombre *</label>
+                                <input type="text" id="stad-name" required placeholder="Ej: Santiago Bernabéu"
+                                       class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 outline-none text-sm">
+                            </div>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Ciudad</label>
+                                    <input type="text" id="stad-city" placeholder="Madrid"
+                                           class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 outline-none text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Capacidad</label>
+                                    <input type="number" id="stad-cap" placeholder="81044"
+                                           class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 outline-none text-sm">
+                                </div>
+                            </div>
+                            <div class="flex gap-2">
+                                <button type="submit" class="flex-1 py-2.5 rounded-xl bg-mandarin-500 hover:bg-mandarin-600 text-white font-bold text-sm cursor-pointer">Guardar</button>
+                                <button type="button" id="stad-cancel-btn" onclick="resetStadForm()" class="hidden px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold cursor-pointer">Cancelar</button>
+                            </div>
+                        </form>
+
+                        <div class="lg:col-span-8 bg-white dark:bg-slate-900 border border-orange-200/70 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="text-base font-black text-slate-900 dark:text-white">Estadios (<span id="stadiums-count">0</span>)</h3>
+                                <button onclick="openBulkModal('stadiums')" class="px-3 py-1.5 rounded-xl bg-orange-50 dark:bg-slate-800 text-mandarin-600 dark:text-mandarin-400 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Importar CSV
+                                </button>
+                            </div>
+                            <input type="text" id="stad-search" oninput="pagination.stadiums=1;renderStadiums()" placeholder="Buscar estadio o ciudad..."
+                                   class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 outline-none text-xs">
+                            <div id="stadiums-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                            <div id="stadiums-pagination" class="flex items-center justify-between pt-2 text-xs"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5. LIGAS -->
+                <section id="tab-ligas" class="tab-panel hidden space-y-5">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                        <form onsubmit="saveLeague(event)" class="lg:col-span-4 bg-white dark:bg-slate-900 border border-orange-200/70 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3.5">
+                            <div class="flex items-center justify-between border-b border-orange-100 dark:border-slate-800 pb-3">
+                                <h2 class="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                                    <i data-lucide="trophy" class="w-4 h-4 text-purple-500"></i> Liga / Competición
+                                </h2>
+                                <span id="league-id-badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-lg bg-purple-500/15 text-purple-600 dark:text-purple-400">ID #1</span>
+                            </div>
+                            <input type="hidden" id="league-edit-id">
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Nombre *</label>
+                                <input type="text" id="league-name" required placeholder="Ej: LaLiga EA Sports"
+                                       class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 outline-none text-sm">
+                            </div>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">País</label>
+                                    <input type="text" id="league-country" placeholder="ESP"
+                                           class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 outline-none text-sm uppercase">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">División</label>
+                                    <input type="number" id="league-tier" min="1" max="10" value="1"
+                                           class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 outline-none text-sm">
+                                </div>
+                            </div>
+                            <div class="flex gap-2">
+                                <button type="submit" class="flex-1 py-2.5 rounded-xl bg-mandarin-500 hover:bg-mandarin-600 text-white font-bold text-sm cursor-pointer">Guardar</button>
+                                <button type="button" id="league-cancel-btn" onclick="resetLeagueForm()" class="hidden px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold cursor-pointer">Cancelar</button>
+                            </div>
+                        </form>
+
+                        <div class="lg:col-span-8 bg-white dark:bg-slate-900 border border-orange-200/70 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="text-base font-black text-slate-900 dark:text-white">Ligas (<span id="leagues-count">0</span>)</h3>
+                                <button onclick="openBulkModal('leagues')" class="px-3 py-1.5 rounded-xl bg-orange-50 dark:bg-slate-800 text-mandarin-600 dark:text-mandarin-400 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Importar CSV
+                                </button>
+                            </div>
+                            <input type="text" id="league-search" oninput="pagination.leagues=1;renderLeagues()" placeholder="Buscar liga o país..."
+                                   class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 outline-none text-xs">
+                            <div id="leagues-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                            <div id="leagues-pagination" class="flex items-center justify-between pt-2 text-xs"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 6. .WEBP (CONVERSOR DE IMÁGENES) -->
+                <section id="tab-webp" class="tab-panel hidden space-y-5">
+                    <div class="bg-white dark:bg-slate-900 border border-orange-200/70 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+                        <div>
+                            <h2 class="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
+                                <i data-lucide="image" class="w-5 h-5 text-mandarin-500"></i>
+                                Conversor .webp integrado
+                            </h2>
+                            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Convierte imágenes PNG/JPG a <code>.webp</code> directamente en tu navegador y las empaqueta en las carpetas oficiales del ZIP.</p>
+                        </div>
+
+                        <div class="bg-orange-50/70 dark:bg-slate-950 border border-orange-200/70 dark:border-slate-800 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                            <div class="sm:col-span-5">
+                                <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Carpeta / Categoría</label>
+                                <select id="img-category" onchange="handleCategoryChange()" class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm cursor-pointer">
+                                    <option value="club_logos">club_logos/ (Escudos)</option>
+                                    <option value="stadiums">stadiums/ (Estadios)</option>
+                                    <option value="competition_logos">competition_logos/ (Ligas)</option>
+                                    <option value="adboards/generic">adboards/generic/ (Vallas 512x64 px)</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-4">
+                                <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Nombre / ID (opcional)</label>
+                                <input type="text" id="img-filename" placeholder="Ej: 1 (genera 1.webp)"
+                                       class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm outline-none">
+                            </div>
+                            <div class="sm:col-span-3">
+                                <label class="w-full py-2.5 px-4 rounded-xl bg-mandarin-500 hover:bg-mandarin-600 text-white font-bold text-sm flex items-center justify-center gap-2 cursor-pointer">
+                                    <i data-lucide="upload" class="w-4 h-4"></i> Subir
+                                    <input type="file" accept="image/*" multiple class="hidden" onchange="handleImageUpload(event)">
+                                </label>
+                            </div>
+                            <div id="adboard-resize-wrap" class="sm:col-span-12 hidden flex items-center gap-2 pt-1">
+                                <input type="checkbox" id="adboard-auto-resize" checked class="w-4 h-4 accent-mandarin-500 rounded cursor-pointer">
+                                <label for="adboard-auto-resize" class="text-xs font-semibold text-mandarin-700 dark:text-mandarin-300 cursor-pointer">
+                                    Redimensionar automáticamente vallas genéricas a <strong>512x64 px</strong>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-extrabold text-slate-700 dark:text-slate-300">Archivos convertidos (<span id="images-count">0</span>)</h3>
+                            <button onclick="clearAllImages()" class="text-xs font-bold text-rose-500 hover:underline cursor-pointer">Borrar todas</button>
+                        </div>
+                        <div id="images-gallery" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+                    </div>
+                </section>
+
+                <!-- 7. OPCIONES (TEMA + COOKIES + REINICIAR) -->
+                <section id="tab-opciones" class="tab-panel hidden space-y-5">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div class="bg-white dark:bg-slate-900 border border-orange-200/70 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+                            <h2 class="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+                                <i data-lucide="palette" class="w-5 h-5 text-mandarin-500"></i>
+                                Apariencia y Preferencias
+                            </h2>
+
+                            <!-- Selector de Tema Claro / Oscuro -->
+                            <div class="space-y-2">
+                                <p class="text-xs font-bold uppercase text-slate-500 dark:text-slate-400">Tema de la interfaz (cookie <code>mandarium_theme</code>)</p>
+                                <div class="grid grid-cols-2 gap-2.5">
+                                    <button type="button" id="btn-theme-light" onclick="setTheme('light')" class="py-3 px-4 rounded-xl border font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+                                        <i data-lucide="sun" class="w-4 h-4"></i> Claro
+                                    </button>
+                                    <button type="button" id="btn-theme-dark" onclick="setTheme('dark')" class="py-3 px-4 rounded-xl border font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+                                        <i data-lucide="moon" class="w-4 h-4"></i> Oscuro
+                                    </button>
+                                </div>
+                            </div>
+
+                            <label class="flex items-center justify-between p-3.5 rounded-xl bg-orange-50/70 dark:bg-slate-950 border border-orange-100 dark:border-slate-800 cursor-pointer">
+                                <div>
+                                    <p class="font-bold text-sm">Autoguardado en localStorage</p>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">Guarda tu progreso automáticamente</p>
+                                </div>
+                                <input type="checkbox" id="cfg-autosave" onchange="toggleAutosaveCookie()" class="w-5 h-5 accent-leaf-700 rounded">
+                            </label>
+
+                            <label class="flex items-center justify-between p-3.5 rounded-xl bg-orange-50/70 dark:bg-slate-950 border border-orange-100 dark:border-slate-800 cursor-pointer">
+                                <div>
+                                    <p class="font-bold text-sm">Auto-reajustar IDs al borrar</p>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">Mantiene IDs 1, 2, 3... sincronizadas</p>
+                                </div>
+                                <input type="checkbox" id="cfg-autorenumber" onchange="toggleAutorenumberCookie()" class="w-5 h-5 accent-mandarin-500 rounded">
+                            </label>
+                        </div>
+
+                        <!-- Inspector de Cookies -->
+                        <div class="bg-white dark:bg-slate-900 border border-orange-200/70 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+                            <h2 class="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+                                <i data-lucide="cookie" class="w-5 h-5 text-leaf-700 dark:text-leaf-400"></i>
+                                Inspector de Cookies
+                            </h2>
+                            <pre id="cookies-inspector" class="p-3.5 rounded-xl bg-slate-900 text-green-300 font-mono text-xs leading-relaxed overflow-x-auto"></pre>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="clearMandariumCookies()" class="flex-1 py-2.5 px-4 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-bold text-xs cursor-pointer">Limpiar Cookies</button>
+                                <button onclick="confirmResetAll()" class="flex-1 py-2.5 px-4 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 font-bold text-xs cursor-pointer">Reiniciar Proyecto</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+
+            <!-- ======================================================= -->
+            <!-- BARRA INFERIOR DESLIZABLE (ANDROID/MÓVIL) - LAS 7 TABS  -->
+            <!-- ======================================================= -->
+            <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg border-t border-orange-200/70 dark:border-slate-800 px-2 pt-1.5 pb-safe">
+                <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                    <button data-tab="inicio" onclick="switchTab('inicio')" class="nav-btn-mobile shrink-0 min-w-[66px] flex flex-col items-center justify-center py-2 px-2 rounded-xl text-[10px] font-bold transition cursor-pointer">
+                        <i data-lucide="layout-dashboard" class="w-5 h-5 mb-0.5"></i><span>Inicio</span>
+                    </button>
+                    <button data-tab="clubes" onclick="switchTab('clubes')" class="nav-btn-mobile shrink-0 min-w-[66px] flex flex-col items-center justify-center py-2 px-2 rounded-xl text-[10px] font-bold transition cursor-pointer">
+                        <i data-lucide="shield" class="w-5 h-5 mb-0.5"></i><span>Clubes</span>
+                    </button>
+                    <button data-tab="jugadores" onclick="switchTab('jugadores')" class="nav-btn-mobile shrink-0 min-w-[72px] flex flex-col items-center justify-center py-2 px-2 rounded-xl text-[10px] font-bold transition cursor-pointer">
+                        <i data-lucide="users" class="w-5 h-5 mb-0.5"></i><span>Jugadores</span>
+                    </button>
+                    <button data-tab="estadios" onclick="switchTab('estadios')" class="nav-btn-mobile shrink-0 min-w-[68px] flex flex-col items-center justify-center py-2 px-2 rounded-xl text-[10px] font-bold transition cursor-pointer">
+                        <i data-lucide="landmark" class="w-5 h-5 mb-0.5"></i><span>Estadios</span>
+                    </button>
+                    <button data-tab="ligas" onclick="switchTab('ligas')" class="nav-btn-mobile shrink-0 min-w-[64px] flex flex-col items-center justify-center py-2 px-2 rounded-xl text-[10px] font-bold transition cursor-pointer">
+                        <i data-lucide="trophy" class="w-5 h-5 mb-0.5"></i><span>Ligas</span>
+                    </button>
+                    <button data-tab="webp" onclick="switchTab('webp')" class="nav-btn-mobile shrink-0 min-w-[64px] flex flex-col items-center justify-center py-2 px-2 rounded-xl text-[10px] font-bold transition cursor-pointer">
+                        <i data-lucide="image" class="w-5 h-5 mb-0.5"></i><span>.webp</span>
+                    </button>
+                    <button data-tab="opciones" onclick="switchTab('opciones')" class="nav-btn-mobile shrink-0 min-w-[70px] flex flex-col items-center justify-center py-2 px-2 rounded-xl text-[10px] font-bold transition cursor-pointer">
+                        <i data-lucide="settings" class="w-5 h-5 mb-0.5"></i><span>Opciones</span>
+                    </button>
+                </div>
+            </nav>
+        </div>
+    </div>
+
+    <!-- MODAL: GENERADOR DE PLANTILLAS BASE (MÍNIMO 18) -->
+    <div id="squad-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="users" class="w-5 h-5 text-leaf-700 dark:text-leaf-400"></i>
+                    <span id="squad-modal-title">Completar Plantilla (≥18)</span>
+                </h3>
+                <button onclick="closeSquadModal()" class="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Genera jugadores equilibrados (2 POR, 6 DEF, 6 MED, 4 DEL por cada 18) hasta alcanzar el mínimo indicado.</p>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Mínimo jugadores</label>
+                    <input type="number" id="sq-target" min="18" max="40" value="18" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Nacionalidad</label>
+                    <input type="text" id="sq-nat" value="ESP" placeholder="ESP" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm uppercase">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Media base (OVR)</label>
+                    <input type="number" id="sq-ovr" min="40" max="95" value="68" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Bono Potencial (+)</label>
+                    <input type="number" id="sq-pot-bonus" min="0" max="20" value="8" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-1">
+                <button onclick="closeSquadModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">Cancelar</button>
+                <button onclick="executeSquadGeneration()" class="px-5 py-2 rounded-xl bg-leaf-700 hover:bg-leaf-800 text-white text-xs font-extrabold cursor-pointer">Generar ahora</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: IMPORTACIÓN MASIVA CSV -->
+    <div id="bulk-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-black text-slate-900 dark:text-white">Importar CSV (<span id="bulk-target-label">clubs</span>)</h3>
+                <button onclick="closeBulkModal()" class="text-slate-400 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Pega líneas <code>Nombre</code> o <code>ID,Nombre</code> (las IDs se ajustan solas si las omites).</p>
+            <textarea id="bulk-textarea" rows="6" placeholder="Real Madrid&#10;FC Barcelona&#10;Atlético de Madrid"
+                      class="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 font-mono text-xs outline-none"></textarea>
+            <div class="flex items-center justify-between gap-2">
+                <label class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold cursor-pointer">
+                    Subir .csv <input type="file" accept=".csv,.txt" class="hidden" onchange="handleCsvFileUpload(event)">
+                </label>
+                <div class="flex gap-2">
+                    <button onclick="closeBulkModal()" class="px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">Cancelar</button>
+                    <button onclick="processBulkCsv()" class="px-5 py-2 rounded-xl bg-mandarin-500 text-white text-xs font-extrabold cursor-pointer">Importar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CONFIRMACIÓN -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+            <h3 id="confirm-title" class="text-lg font-black text-slate-900 dark:text-white">¿Confirmar?</h3>
+            <p id="confirm-message" class="text-sm text-slate-500 dark:text-slate-400"></p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">Cancelar</button>
+                <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl bg-rose-500 text-white text-xs font-bold cursor-pointer">Sí, continuar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed bottom-20 lg:bottom-6 right-4 z-50 hidden px-4 py-3 rounded-2xl font-bold text-sm shadow-2xl flex items-center gap-2">
+        <span id="toast-msg"></span>
+    </div>
+
+    <script>
+        // ============================================================
+        // 1. COOKIES (SameSite=Lax, max-age=31536000)
+        // ============================================================
+        const COOKIE_MAX_AGE = 31536000;
+        function setCookie(name, value) {
+            document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`;
+            renderCookiesInspector();
+        }
+        function getCookie(name) {
+            const target = encodeURIComponent(name) + '=';
+            for (const part of document.cookie.split(';')) {
+                const c = part.trim();
+                if (c.startsWith(target)) return decodeURIComponent(c.slice(target.length));
+            }
+            return null;
+        }
+        function deleteCookie(name) {
+            document.cookie = `${encodeURIComponent(name)}=; path=/; max-age=0; SameSite=Lax`;
+        }
+        function renderCookiesInspector() {
+            const el = document.getElementById('cookies-inspector');
+            if (!el) return;
+            const keys = ['mandarium_theme', 'mandarium_last_tab', 'mandarium_autosave', 'mandarium_autorenumber'];
+            el.textContent = keys.map(k => `${k} = ${getCookie(k) ?? '(no definida)'}`).join('\n');
+        }
+        function clearMandariumCookies() {
+            ['mandarium_theme', 'mandarium_last_tab', 'mandarium_autosave', 'mandarium_autorenumber'].forEach(deleteCookie);
+            renderCookiesInspector();
+            showToast('Cookies eliminadas');
+        }
+
+        // ============================================================
+        // 2. ESTADO, PAGINACIÓN Y PREFERENCIAS
+        // ============================================================
+        const STORAGE_KEY = 'mandarium_wsc_v88_prod';
+        const pagination = { clubs: 1, players: 1, stadiums: 1, leagues: 1 };
+        const pageSize = { clubs: 25, players: 25, stadiums: 25, leagues: 25 };
+        let squadTargetClubId = 'all';
+        let bulkTarget = 'clubs';
+
+        let prefs = {
+            theme: getCookie('mandarium_theme') || 'dark',
+            autosave: getCookie('mandarium_autosave') !== 'false',
+            autoRenumber: getCookie('mandarium_autorenumber') !== 'false'
+        };
+
+        let state = {
+            settings: { DataPackID: 'mandarium_2026', Version: '1.0', TemplateName: 'default', DataPackAuthor: '', DataPackNotes: '' },
+            leagues: [],  // { id, name, country, tier }
+            stadiums: [], // { id, name, city, capacity }
+            clubs: [],    // { id, name, short, country, stadiumId, leagueId, level }
+            players: [],  // { id, name, pos, age, nat, clubId, rating, potential }
+            images: []    // { path, dataUrl }
+        };
+
+        // ============================================================
+        // 3. EASTER EGG DE LA MANDARINA (5 clics / toques)
+        // ============================================================
+        let logoTaps = 0, logoTimer;
+        function handleMandarinLogoTap() {
+            logoTaps++;
+            clearTimeout(logoTimer);
+            logoTimer = setTimeout(() => { logoTaps = 0; }, 2200);
+            if (logoTaps >= 5) {
+                logoTaps = 0;
+                const emojis = ['🍊', '🍃', '⚽', '✨'];
+                for (let i = 0; i < 30; i++) {
+                    const s = document.createElement('span');
+                    s.className = 'confetti-piece text-2xl select-none';
+                    s.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                    s.style.left = Math.random() * 100 + 'vw';
+                    s.style.animationDuration = (1.6 + Math.random() * 1.8) + 's';
+                    s.style.animationDelay = (Math.random() * 0.35) + 's';
+                    document.body.appendChild(s);
+                    setTimeout(() => s.remove(), 4000);
+                }
+                showToast('🍊 ¡Sí! Mandarium nació de una mandarina 🍊', false, 3800);
+            }
+        }
+
+        // ============================================================
+        // 4. INICIO Y TEMA (Solo en pestaña Opciones)
+        // ============================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            setTheme(prefs.theme, false);
+            loadFromLocalStorage();
+            syncSettingsUI();
+            document.getElementById('cfg-autosave').checked = prefs.autosave;
+            document.getElementById('cfg-autorenumber').checked = prefs.autoRenumber;
+            const last = getCookie('mandarium_last_tab') || 'inicio';
+            switchTab(document.getElementById(`tab-${last}`) ? last : 'inicio', false);
+            refreshAllViews();
+            renderCookiesInspector();
+            lucide.createIcons();
+        });
+
+        function setTheme(theme, save = true) {
+            prefs.theme = theme === 'light' ? 'light' : 'dark';
+            document.documentElement.classList.toggle('dark', prefs.theme === 'dark');
+            const bl = document.getElementById('btn-theme-light');
+            const bd = document.getElementById('btn-theme-dark');
+            if (bl && bd) {
+                bl.className = prefs.theme === 'light'
+                    ? 'py-3 px-4 rounded-xl border-2 border-mandarin-500 bg-orange-50 text-mandarin-700 font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer'
+                    : 'py-3 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer';
+                bd.className = prefs.theme === 'dark'
+                    ? 'py-3 px-4 rounded-xl border-2 border-mandarin-500 bg-mandarin-500/15 text-mandarin-400 font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer'
+                    : 'py-3 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer';
+            }
+            if (save) {
+                setCookie('mandarium_theme', prefs.theme);
+                showToast(`Tema ${prefs.theme === 'dark' ? 'oscuro' : 'claro'} activado`);
+            }
+            lucide.createIcons();
+        }
+        function toggleAutosaveCookie() {
+            prefs.autosave = document.getElementById('cfg-autosave').checked;
+            setCookie('mandarium_autosave', String(prefs.autosave));
+            if (prefs.autosave) saveToLocalStorage();
+        }
+        function toggleAutorenumberCookie() {
+            prefs.autoRenumber = document.getElementById('cfg-autorenumber').checked;
+            setCookie('mandarium_autorenumber', String(prefs.autoRenumber));
+        }
+
+        // ============================================================
+        // 5. NAVEGACIÓN (7 PESTAÑAS)
+        // ============================================================
+        function switchTab(tab, save = true) {
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+            const panel = document.getElementById(`tab-${tab}`);
+            if (panel) panel.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn-desktop').forEach(btn => {
+                const active = btn.dataset.tab === tab;
+                btn.className = active
+                    ? 'nav-btn-desktop w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-extrabold bg-mandarin-500 text-white shadow-md shadow-mandarin-500/20 transition cursor-pointer'
+                    : 'nav-btn-desktop w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-orange-50 dark:hover:bg-slate-800 transition cursor-pointer';
+            });
+            document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+                const active = btn.dataset.tab === tab;
+                btn.className = active
+                    ? 'nav-btn-mobile shrink-0 min-w-[66px] flex flex-col items-center justify-center py-2 px-2 rounded-xl text-[10px] font-extrabold text-mandarin-600 dark:text-mandarin-400 bg-orange-50 dark:bg-mandarin-500/15 transition cursor-pointer'
+                    : 'nav-btn-mobile shrink-0 min-w-[66px] flex flex-col items-center justify-center py-2 px-2 rounded-xl text-[10px] font-semibold text-slate-500 dark:text-slate-400 transition cursor-pointer';
+            });
+
+            if (save) setCookie('mandarium_last_tab', tab);
+            if (tab === 'inicio') runValidator();
+            if (tab === 'opciones') renderCookiesInspector();
+            refreshDropdowns();
+            lucide.createIcons();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ============================================================
+        // 6. IDs AUTOMÁTICAS Y VALIDADOR PRE-EXPORTACIÓN
+        // ============================================================
+        function getNextId(list) {
+            const nums = list.map(i => parseInt(i.id, 10)).filter(n => !isNaN(n) && n > 0);
+            return nums.length ? String(Math.max(...nums) + 1) : '1';
+        }
+        function resequenceAllIds(notify = false) {
+            const lMap = {}; state.leagues.forEach((x, i) => { lMap[x.id] = String(i + 1); x.id = String(i + 1); });
+            const sMap = {}; state.stadiums.forEach((x, i) => { sMap[x.id] = String(i + 1); x.id = String(i + 1); });
+            const cMap = {};
+            state.clubs.forEach((c, i) => {
+                const nid = String(i + 1);
+                cMap[c.id] = nid; c.id = nid;
+                c.leagueId = lMap[c.leagueId] || '';
+                c.stadiumId = sMap[c.stadiumId] || '';
+            });
+            state.players.forEach((p, i) => { p.id = String(i + 1); p.clubId = cMap[p.clubId] || ''; });
+            saveToLocalStorage();
+            refreshAllViews();
+            if (notify) showToast('IDs reajustadas y sincronizadas');
+        }
+
+        function runValidator() {
+            const el = document.getElementById('validator-results');
+            if (!el) return;
+            const under18 = state.clubs.filter(c => state.players.filter(p => p.clubId === c.id).length < 18).length;
+            const orphanPlayers = state.players.filter(p => !p.clubId || !state.clubs.some(c => c.id === p.clubId)).length;
+            const noStadium = state.clubs.filter(c => !c.stadiumId || !state.stadiums.some(s => s.id === c.stadiumId)).length;
+            const emptyNames = [...state.clubs, ...state.players, ...state.stadiums, ...state.leagues].filter(x => !String(x.name || '').trim()).length;
+
+            const card = (ok, title, desc, level) => {
+                const colors = ok
+                    ? 'bg-green-50 dark:bg-leaf-800/20 border-green-200 dark:border-leaf-700/40 text-leaf-800 dark:text-leaf-300'
+                    : (level === 'error'
+                        ? 'bg-rose-50 dark:bg-rose-900/20 border-rose-200 dark:border-rose-700/40 text-rose-700 dark:text-rose-300'
+                        : 'bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-700/40 text-amber-800 dark:text-amber-300');
+                return `<div class="p-3 rounded-xl border ${colors}">
+                    <p class="text-xs font-extrabold">${ok ? '✓' : '⚠'} ${title}</p>
+                    <p class="text-[11px] opacity-85 mt-0.5">${desc}</p>
+                </div>`;
+            };
+
+            el.innerHTML = [
+                card(under18 === 0, 'Plantillas ≥ 18', under18 === 0 ? 'Todos los clubes cumplen' : `${under18} club(es) con menos de 18 jug.`, 'warn'),
+                card(orphanPlayers === 0, 'Jugadores con club', orphanPlayers === 0 ? 'Sin agentes libres' : `${orphanPlayers} jugador(es) sin club válido`, 'warn'),
+                card(noStadium === 0, 'Clubes con estadio', noStadium === 0 ? 'Todos con estadio' : `${noStadium} club(es) sin estadio`, 'warn'),
+                card(emptyNames === 0, 'Nombres válidos', emptyNames === 0 ? 'Sin campos vacíos' : `${emptyNames} registro(s) sin nombre`, 'error')
+            ].join('');
+        }
+
+        // ============================================================
+        // 7. PLANTILLA DE EJEMPLO Y GENERADOR +18
+        // ============================================================
+        function loadSampleTemplate() {
+            state.leagues = [
+                { id: '1', name: 'LaLiga EA Sports', country: 'ESP', tier: 1 },
+                { id: '2', name: 'Premier League', country: 'ING', tier: 1 }
+            ];
+            state.stadiums = [
+                { id: '1', name: 'Santiago Bernabéu', city: 'Madrid', capacity: '81044' },
+                { id: '2', name: 'Spotify Camp Nou', city: 'Barcelona', capacity: '99354' },
+                { id: '3', name: 'Etihad Stadium', city: 'Mánchester', capacity: '53400' }
+            ];
+            state.clubs = [
+                { id: '1', name: 'Real Madrid', short: 'RMA', country: 'ESP', stadiumId: '1', leagueId: '1', level: 92 },
+                { id: '2', name: 'FC Barcelona', short: 'FCB', country: 'ESP', stadiumId: '2', leagueId: '1', level: 90 },
+                { id: '3', name: 'Manchester City', short: 'MCI', country: 'ING', stadiumId: '3', leagueId: '2', level: 93 }
+            ];
+            state.players = [
+                { id: '1', name: 'Kylian Mbappé', pos: 'DEL', age: 27, nat: 'FRA', clubId: '1', rating: 91, potential: 93 },
+                { id: '2', name: 'Lamine Yamal', pos: 'DEL', age: 19, nat: 'ESP', clubId: '2', rating: 86, potential: 96 },
+                { id: '3', name: 'Erling Haaland', pos: 'DEL', age: 26, nat: 'NOR', clubId: '3', rating: 91, potential: 94 }
+            ];
+            saveToLocalStorage();
+            refreshAllViews();
+            showToast('Plantilla de ejemplo cargada');
+        }
+
+        const FIRST_NAMES = ['Lucas', 'Mateo', 'Hugo', 'Daniel', 'Álvaro', 'Diego', 'Sergio', 'Carlos', 'Marco', 'Nicolás', 'Pablo', 'Adrián', 'Leo', 'Bruno', 'Iván', 'David'];
+        const LAST_NAMES = ['García', 'Martínez', 'López', 'Sánchez', 'Pérez', 'Gómez', 'Ruiz', 'Hernández', 'Díaz', 'Torres', 'Vargas', 'Rojas', 'Silva', 'Mendoza', 'Castro', 'Ortega'];
+
+        function openSquadModal(clubId) {
+            squadTargetClubId = clubId;
+            const title = document.getElementById('squad-modal-title');
+            if (clubId === 'all') {
+                title.textContent = 'Completar Plantillas (<18)';
+            } else {
+                const c = state.clubs.find(x => x.id === clubId);
+                title.textContent = `Plantilla +18: ${c ? c.name : ''}`;
+            }
+            document.getElementById('squad-modal').classList.remove('hidden');
+        }
+        function closeSquadModal() {
+            document.getElementById('squad-modal').classList.add('hidden');
+        }
+        function executeSquadGeneration() {
+            const target = Math.max(18, parseInt(document.getElementById('sq-target').value, 10) || 18);
+            const nat = (document.getElementById('sq-nat').value.trim() || 'ESP').toUpperCase();
+            const baseOvr = Math.max(40, Math.min(95, parseInt(document.getElementById('sq-ovr').value, 10) || 68));
+            const potBonus = Math.max(0, Math.min(20, parseInt(document.getElementById('sq-pot-bonus').value, 10) || 8));
+
+            const clubsToFill = squadTargetClubId === 'all' ? state.clubs : state.clubs.filter(c => c.id === squadTargetClubId);
+            if (!clubsToFill.length) { closeSquadModal(); return showToast('Crea al menos un club primero', true); }
+
+            // Distribución equilibrada base 18: 2 POR, 6 DEF, 6 MED, 4 DEL
+            const posCycle = ['POR','POR','DEF','DEF','DEF','DEF','DEF','DEF','MED','MED','MED','MED','MED','MED','DEL','DEL','DEL','DEL'];
+            let created = 0;
+
+            clubsToFill.forEach(club => {
+                const existing = state.players.filter(p => p.clubId === club.id);
+                let needed = target - existing.length;
+                let idx = existing.length;
+                while (needed > 0) {
+                    const pos = posCycle[idx % posCycle.length];
+                    const name = `${FIRST_NAMES[Math.floor(Math.random() * FIRST_NAMES.length)]} ${LAST_NAMES[Math.floor(Math.random() * LAST_NAMES.length)]}`;
+                    const age = 18 + Math.floor(Math.random() * 14);
+                    const rating = Math.max(40, Math.min(99, baseOvr + Math.floor(Math.random() * 9) - 4));
+                    const potential = Math.max(rating, Math.min(99, rating + Math.floor(Math.random() * (potBonus + 1))));
+                    state.players.push({
+                        id: getNextId(state.players),
+                        name, pos, age, nat: club.country || nat, clubId: club.id, rating, potential
+                    });
+                    created++; needed--; idx++;
+                }
+            });
+
+            closeSquadModal();
+            saveToLocalStorage();
+            refreshAllViews();
+            showToast(`Se generaron ${created} jugador(es)`);
+        }
+
+        // ============================================================
+        // 8. CRUD CLUBES, JUGADORES, ESTADIOS Y LIGAS (PAGINADOS)
+        // ============================================================
+        function renderPagination(containerId, key, totalItems) {
+            const el = document.getElementById(containerId);
+            if (!el) return;
+            const size = pageSize[key];
+            const totalPages = Math.max(1, Math.ceil(totalItems / size));
+            if (pagination[key] > totalPages) pagination[key] = totalPages;
+            const cur = pagination[key];
+            if (totalPages <= 1) { el.innerHTML = `<span class="text-slate-400">Total: ${totalItems}</span><span></span>`; return; }
+            el.innerHTML = `
+                <button onclick="pagination.${key}=${Math.max(1, cur - 1)};refreshPaged('${key}')" ${cur <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold disabled:opacity-40 cursor-pointer">← Anterior</button>
+                <span class="font-bold text-slate-500">Pág ${cur} / ${totalPages} (${totalItems})</span>
+                <button onclick="pagination.${key}=${Math.min(totalPages, cur + 1)};refreshPaged('${key}')" ${cur >= totalPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold disabled:opacity-40 cursor-pointer">Siguiente →</button>
+            `;
+        }
+        function refreshPaged(key) {
+            if (key === 'clubs') renderClubs();
+            if (key === 'players') renderPlayers();
+            if (key === 'stadiums') renderStadiums();
+            if (key === 'leagues') renderLeagues();
+        }
+
+        // CLUBES
+        function saveClub(e) {
+            e.preventDefault();
+            const editId = document.getElementById('club-edit-id').value;
+            const obj = {
+                id: editId || getNextId(state.clubs),
+                name: document.getElementById('club-name').value.trim(),
+                short: document.getElementById('club-short').value.trim().toUpperCase(),
+                country: document.getElementById('club-country').value.trim().toUpperCase(),
+                stadiumId: document.getElementById('club-stadium').value,
+                leagueId: document.getElementById('club-league').value,
+                level: parseInt(document.getElementById('club-level').value, 10) || 70
+            };
+            if (!obj.name) return;
+            if (editId) { const i = state.clubs.findIndex(x => x.id === editId); if (i !== -1) state.clubs[i] = obj; }
+            else state.clubs.push(obj);
+            resetClubForm(); saveToLocalStorage(); refreshAllViews(); showToast('Club guardado');
+        }
+        function editClub(id) {
+            const c = state.clubs.find(x => x.id === id); if (!c) return;
+            document.getElementById('club-edit-id').value = c.id;
+            document.getElementById('club-name').value = c.name;
+            document.getElementById('club-short').value = c.short || '';
+            document.getElementById('club-country').value = c.country || '';
+            document.getElementById('club-stadium').value = c.stadiumId || '';
+            document.getElementById('club-league').value = c.leagueId || '';
+            document.getElementById('club-level').value = c.level || 70;
+            document.getElementById('club-cancel-btn').classList.remove('hidden');
+            updateAutoBadges();
+        }
+        function resetClubForm() {
+            document.getElementById('club-edit-id').value = '';
+            document.getElementById('club-name').value = '';
+            document.getElementById('club-short').value = '';
+            document.getElementById('club-country').value = '';
+            document.getElementById('club-level').value = '70';
+            document.getElementById('club-cancel-btn').classList.add('hidden');
+            updateAutoBadges();
+        }
+        function deleteClub(id) {
+            state.clubs = state.clubs.filter(x => x.id !== id);
+            state.players.forEach(p => { if (p.clubId === id) p.clubId = ''; });
+            if (prefs.autoRenumber) resequenceAllIds(false); else { saveToLocalStorage(); refreshAllViews(); }
+            showToast('Club eliminado');
+        }
+        function renderClubs() {
+            const el = document.getElementById('clubs-list');
+            const q = document.getElementById('club-search').value.trim().toLowerCase();
+            document.getElementById('clubs-count').textContent = state.clubs.length;
+            const filtered = state.clubs.filter(c => {
+                const l = state.leagues.find(x => x.id === c.leagueId);
+                return !q || c.name.toLowerCase().includes(q) || (c.country || '').toLowerCase().includes(q) || (l && l.name.toLowerCase().includes(q));
+            });
+            const start = (pagination.clubs - 1) * pageSize.clubs;
+            const slice = filtered.slice(start, start + pageSize.clubs);
+            el.innerHTML = slice.length ? slice.map(c => {
+                const stad = state.stadiums.find(s => s.id === c.stadiumId);
+                const lg = state.leagues.find(l => l.id === c.leagueId);
+                const pCount = state.players.filter(p => p.clubId === c.id).length;
+                const badgeCls = pCount >= 18 ? 'bg-leaf-700/15 text-leaf-700 dark:text-leaf-400' : 'bg-amber-500/20 text-amber-700 dark:text-amber-300';
+                return `<div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="font-bold text-sm truncate"><span class="text-xs font-mono text-mandarin-600 dark:text-mandarin-400">#${escapeHtml(c.id)}</span> ${escapeHtml(c.name)}</p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${lg ? escapeHtml(lg.name) : 'Sin liga'} • ${stad ? escapeHtml(stad.name) : 'Sin estadio'}</p>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-lg text-[11px] font-black shrink-0 ${badgeCls}">${pCount}/18</span>
+                    </div>
+                    <div class="flex items-center justify-between pt-1">
+                        <button onclick="openSquadModal('${escapeAttr(c.id)}')" class="px-2.5 py-1 rounded-lg bg-leaf-700/15 hover:bg-leaf-700/25 text-leaf-700 dark:text-leaf-400 text-[11px] font-extrabold cursor-pointer">+18</button>
+                        <div class="flex gap-1">
+                            <button onclick="editClub('${escapeAttr(c.id)}')" class="p-1.5 rounded-lg text-sky-600 dark:text-sky-400 hover:bg-sky-500/10 cursor-pointer"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
+                            <button onclick="deleteClub('${escapeAttr(c.id)}')" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10 cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('') : `<p class="col-span-full text-sm text-slate-400 text-center py-8 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl">Sin clubes.</p>`;
+            renderPagination('clubs-pagination', 'clubs', filtered.length);
+            lucide.createIcons();
+        }
+
+        // JUGADORES
+        function syncRating(type, rawVal) {
+            const val = Math.max(1, Math.min(99, parseInt(rawVal, 10) || 1));
+            document.getElementById(`p-${type}-num`).value = val;
+            document.getElementById(`p-${type}-slider`).value = val;
+            document.getElementById(`p-${type}-badge`).textContent = val;
+        }
+        function quickSetPotential(mode) {
+            const ovr = parseInt(document.getElementById('p-ovr-num').value, 10) || 75;
+            const age = parseInt(document.getElementById('p-age').value, 10) || 22;
+            const pot = mode === 'equal' ? ovr : mode === 'auto' ? (age <= 19 ? ovr + 14 : age <= 22 ? ovr + 9 : age <= 25 ? ovr + 4 : ovr) : ovr + Number(mode);
+            syncRating('pot', Math.min(99, pot));
+        }
+        function savePlayer(e) {
+            e.preventDefault();
+            const editId = document.getElementById('p-edit-id').value;
+            const obj = {
+                id: editId || getNextId(state.players),
+                name: document.getElementById('p-name').value.trim(),
+                pos: document.getElementById('p-pos').value,
+                age: parseInt(document.getElementById('p-age').value, 10) || 20,
+                nat: document.getElementById('p-nat').value.trim().toUpperCase(),
+                clubId: document.getElementById('p-club').value,
+                rating: parseInt(document.getElementById('p-ovr-num').value, 10) || 75,
+                potential: parseInt(document.getElementById('p-pot-num').value, 10) || 85
+            };
+            if (!obj.name) return;
+            if (editId) { const i = state.players.findIndex(x => x.id === editId); if (i !== -1) state.players[i] = obj; }
+            else state.players.push(obj);
+            resetPlayerForm(); saveToLocalStorage(); refreshAllViews(); showToast('Jugador guardado');
+        }
+        function editPlayer(id) {
+            const p = state.players.find(x => x.id === id); if (!p) return;
+            document.getElementById('p-edit-id').value = p.id;
+            document.getElementById('p-name').value = p.name;
+            document.getElementById('p-pos').value = p.pos || 'MED';
+            document.getElementById('p-age').value = p.age || 20;
+            document.getElementById('p-nat').value = p.nat || '';
+            document.getElementById('p-club').value = p.clubId || '';
+            syncRating('ovr', p.rating || 75); syncRating('pot', p.potential || 80);
+            document.getElementById('p-cancel-btn').classList.remove('hidden');
+            updateAutoBadges();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        function resetPlayerForm() {
+            document.getElementById('p-edit-id').value = '';
+            document.getElementById('p-name').value = '';
+            document.getElementById('p-nat').value = '';
+            document.getElementById('p-age').value = '20';
+            document.getElementById('p-pos').value = 'MED';
+            syncRating('ovr', 75); syncRating('pot', 85);
+            document.getElementById('p-cancel-btn').classList.add('hidden');
+            updateAutoBadges();
+        }
+        function deletePlayer(id) {
+            state.players = state.players.filter(x => x.id !== id);
+            if (prefs.autoRenumber) resequenceAllIds(false); else { saveToLocalStorage(); refreshAllViews(); }
+            showToast('Jugador eliminado');
+        }
+        function renderPlayers() {
+            const el = document.getElementById('players-list');
+            const q = document.getElementById('player-search').value.trim().toLowerCase();
+            const fClub = document.getElementById('player-filter-club').value;
+            document.getElementById('players-count').textContent = state.players.length;
+            const filtered = state.players.filter(p => {
+                if (fClub && p.clubId !== fClub) return false;
+                const club = state.clubs.find(c => c.id === p.clubId);
+                return !q || p.name.toLowerCase().includes(q) || (p.pos || '').toLowerCase().includes(q) || (club && club.name.toLowerCase().includes(q));
+            });
+            const start = (pagination.players - 1) * pageSize.players;
+            const slice = filtered.slice(start, start + pageSize.players);
+            el.innerHTML = slice.length ? slice.map(p => {
+                const club = state.clubs.find(c => c.id === p.clubId);
+                return `<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+                    <div class="min-w-0 flex items-center gap-2.5">
+                        <span class="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-700 flex flex-col items-center justify-center text-[10px] font-black text-mandarin-600 dark:text-mandarin-400 shrink-0">${escapeHtml(p.pos || 'MED')}</span>
+                        <div class="min-w-0">
+                            <p class="font-bold text-sm truncate"><span class="text-[10px] font-mono text-slate-400">#${escapeHtml(p.id)}</span> ${escapeHtml(p.name)}</p>
+                            <p class="text-[11px] text-slate-500 truncate">${club ? escapeHtml(club.name) : 'Agente libre'} • ${p.age || 20}a</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <span class="px-2 py-0.5 rounded-lg bg-mandarin-500 text-white text-xs font-black">${p.rating || 75}</span>
+                        <span class="px-2 py-0.5 rounded-lg bg-leaf-700 text-white text-xs font-black">${p.potential || 80}</span>
+                        <button onclick="editPlayer('${escapeAttr(p.id)}')" class="p-1.5 rounded-lg text-sky-600 dark:text-sky-400 cursor-pointer"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
+                        <button onclick="deletePlayer('${escapeAttr(p.id)}')" class="p-1.5 rounded-lg text-rose-500 cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>
+                </div>`;
+            }).join('') : `<p class="text-sm text-slate-400 text-center py-8 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl">Sin jugadores.</p>`;
+            renderPagination('players-pagination', 'players', filtered.length);
+            lucide.createIcons();
+        }
+
+        // ESTADIOS
+        function saveStadium(e) {
+            e.preventDefault();
+            const editId = document.getElementById('stad-edit-id').value;
+            const obj = { id: editId || getNextId(state.stadiums), name: document.getElementById('stad-name').value.trim(), city: document.getElementById('stad-city').value.trim(), capacity: document.getElementById('stad-cap').value.trim() };
+            if (!obj.name) return;
+            if (editId) { const i = state.stadiums.findIndex(x => x.id === editId); if (i !== -1) state.stadiums[i] = obj; } else state.stadiums.push(obj);
+            resetStadForm(); saveToLocalStorage(); refreshAllViews(); showToast('Estadio guardado');
+        }
+        function editStadium(id) {
+            const s = state.stadiums.find(x => x.id === id); if (!s) return;
+            document.getElementById('stad-edit-id').value = s.id;
+            document.getElementById('stad-name').value = s.name;
+            document.getElementById('stad-city').value = s.city || '';
+            document.getElementById('stad-cap').value = s.capacity || '';
+            document.getElementById('stad-cancel-btn').classList.remove('hidden');
+            updateAutoBadges();
+        }
+        function resetStadForm() {
+            document.getElementById('stad-edit-id').value = '';
+            document.getElementById('stad-name').value = '';
+            document.getElementById('stad-city').value = '';
+            document.getElementById('stad-cap').value = '';
+            document.getElementById('stad-cancel-btn').classList.add('hidden');
+            updateAutoBadges();
+        }
+        function deleteStadium(id) {
+            state.stadiums = state.stadiums.filter(x => x.id !== id);
+            state.clubs.forEach(c => { if (c.stadiumId === id) c.stadiumId = ''; });
+            if (prefs.autoRenumber) resequenceAllIds(false); else { saveToLocalStorage(); refreshAllViews(); }
+            showToast('Estadio eliminado');
+        }
+        function renderStadiums() {
+            const el = document.getElementById('stadiums-list');
+            const q = document.getElementById('stad-search').value.trim().toLowerCase();
+            document.getElementById('stadiums-count').textContent = state.stadiums.length;
+            const filtered = state.stadiums.filter(s => !q || s.name.toLowerCase().includes(q) || (s.city || '').toLowerCase().includes(q));
+            const start = (pagination.stadiums - 1) * pageSize.stadiums;
+            const slice = filtered.slice(start, start + pageSize.stadiums);
+            el.innerHTML = slice.length ? slice.map(s => `<div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <p class="font-bold text-sm truncate"><span class="text-xs font-mono text-amber-600 dark:text-amber-400">#${escapeHtml(s.id)}</span> ${escapeHtml(s.name)}</p>
+                    <p class="text-[11px] text-slate-500 truncate">${escapeHtml(s.city || '—')} ${s.capacity ? '• ' + Number(s.capacity).toLocaleString() : ''}</p>
+                </div>
+                <div class="flex gap-1 shrink-0">
+                    <button onclick="editStadium('${escapeAttr(s.id)}')" class="p-1.5 rounded-lg text-sky-600 dark:text-sky-400 cursor-pointer"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
+                    <button onclick="deleteStadium('${escapeAttr(s.id)}')" class="p-1.5 rounded-lg text-rose-500 cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                </div>
+            </div>`).join('') : `<p class="col-span-full text-sm text-slate-400 text-center py-8 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl">Sin estadios.</p>`;
+            renderPagination('stadiums-pagination', 'stadiums', filtered.length);
+            lucide.createIcons();
+        }
+
+        // LIGAS
+        function saveLeague(e) {
+            e.preventDefault();
+            const editId = document.getElementById('league-edit-id').value;
+            const obj = { id: editId || getNextId(state.leagues), name: document.getElementById('league-name').value.trim(), country: document.getElementById('league-country').value.trim().toUpperCase(), tier: parseInt(document.getElementById('league-tier').value, 10) || 1 };
+            if (!obj.name) return;
+            if (editId) { const i = state.leagues.findIndex(x => x.id === editId); if (i !== -1) state.leagues[i] = obj; } else state.leagues.push(obj);
+            resetLeagueForm(); saveToLocalStorage(); refreshAllViews(); showToast('Liga guardada');
+        }
+        function editLeague(id) {
+            const l = state.leagues.find(x => x.id === id); if (!l) return;
+            document.getElementById('league-edit-id').value = l.id;
+            document.getElementById('league-name').value = l.name;
+            document.getElementById('league-country').value = l.country || '';
+            document.getElementById('league-tier').value = l.tier || 1;
+            document.getElementById('league-cancel-btn').classList.remove('hidden');
+            updateAutoBadges();
+        }
+        function resetLeagueForm() {
+            document.getElementById('league-edit-id').value = '';
+            document.getElementById('league-name').value = '';
+            document.getElementById('league-country').value = '';
+            document.getElementById('league-tier').value = '1';
+            document.getElementById('league-cancel-btn').classList.add('hidden');
+            updateAutoBadges();
+        }
+        function deleteLeague(id) {
+            state.leagues = state.leagues.filter(x => x.id !== id);
+            state.clubs.forEach(c => { if (c.leagueId === id) c.leagueId = ''; });
+            if (prefs.autoRenumber) resequenceAllIds(false); else { saveToLocalStorage(); refreshAllViews(); }
+            showToast('Liga eliminada');
+        }
+        function renderLeagues() {
+            const el = document.getElementById('leagues-list');
+            const q = document.getElementById('league-search').value.trim().toLowerCase();
+            document.getElementById('leagues-count').textContent = state.leagues.length;
+            const filtered = state.leagues.filter(l => !q || l.name.toLowerCase().includes(q) || (l.country || '').toLowerCase().includes(q));
+            const start = (pagination.leagues - 1) * pageSize.leagues;
+            const slice = filtered.slice(start, start + pageSize.leagues);
+            el.innerHTML = slice.length ? slice.map(l => `<div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <p class="font-bold text-sm truncate"><span class="text-xs font-mono text-purple-600 dark:text-purple-400">#${escapeHtml(l.id)}</span> ${escapeHtml(l.name)}</p>
+                    <p class="text-[11px] text-slate-500 truncate">${escapeHtml(l.country || '—')} • Div. ${l.tier || 1}</p>
+                </div>
+                <div class="flex gap-1 shrink-0">
+                    <button onclick="editLeague('${escapeAttr(l.id)}')" class="p-1.5 rounded-lg text-sky-600 dark:text-sky-400 cursor-pointer"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
+                    <button onclick="deleteLeague('${escapeAttr(l.id)}')" class="p-1.5 rounded-lg text-rose-500 cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                </div>
+            </div>`).join('') : `<p class="col-span-full text-sm text-slate-400 text-center py-8 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl">Sin ligas.</p>`;
+            renderPagination('leagues-pagination', 'leagues', filtered.length);
+            lucide.createIcons();
+        }
+
+        // ============================================================
+        // 9. IMPORTACIÓN MASIVA CSV
+        // ============================================================
+        function openBulkModal(target) {
+            bulkTarget = target;
+            document.getElementById('bulk-target-label').textContent = target;
+            document.getElementById('bulk-textarea').value = '';
+            document.getElementById('bulk-modal').classList.remove('hidden');
+        }
+        function closeBulkModal() { document.getElementById('bulk-modal').classList.add('hidden'); }
+        function handleCsvFileUpload(e) {
+            const f = e.target.files[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = ev => { document.getElementById('bulk-textarea').value = ev.target.result; };
+            r.readAsText(f); e.target.value = '';
+        }
+        function processBulkCsv() {
+            const text = document.getElementById('bulk-textarea').value.trim();
+            if (!text) return closeBulkModal();
+            let count = 0;
+            text.split(/\r?\n/).forEach(line => {
+                const clean = line.trim(); if (!clean) return;
+                const parts = clean.split(',');
+                const hasId = parts.length > 1 && /^\d+$/.test(parts[0].trim());
+                const id = hasId ? parts[0].trim() : getNextId(state[bulkTarget]);
+                const name = (hasId ? parts[1] : parts[0]).trim();
+                if (!name) return;
+                if (bulkTarget === 'clubs') state.clubs.push({ id, name, short: '', country: '', stadiumId: '', leagueId: '', level: 70 });
+                else if (bulkTarget === 'players') state.players.push({ id, name, pos: 'MED', age: 22, nat: '', clubId: '', rating: 75, potential: 82 });
+                else if (bulkTarget === 'stadiums') state.stadiums.push({ id, name, city: '', capacity: '' });
+                else if (bulkTarget === 'leagues') state.leagues.push({ id, name, country: '', tier: 1 });
+                count++;
+            });
+            closeBulkModal(); saveToLocalStorage(); refreshAllViews(); showToast(`${count} elemento(s) importado(s)`);
+        }
+
+        // ============================================================
+        // 10. CONVERSOR .WEBP
+        // ============================================================
+        function handleCategoryChange() {
+            document.getElementById('adboard-resize-wrap').classList.toggle('hidden', document.getElementById('img-category').value !== 'adboards/generic');
+        }
+        async function handleImageUpload(e) {
+            const files = Array.from(e.target.files); if (!files.length) return;
+            const cat = document.getElementById('img-category').value;
+            const customName = document.getElementById('img-filename').value.trim();
+            const resize = cat === 'adboards/generic' && document.getElementById('adboard-auto-resize').checked ? { w: 512, h: 64 } : null;
+            for (const file of files) {
+                const base = (files.length === 1 && customName) ? customName.replace(/\.[^/.]+$/, '') : file.name.replace(/\.[^/.]+$/, '');
+                const path = `${cat}/${base}.webp`;
+                try {
+                    const dataUrl = await convertToWebp(file, resize);
+                    const ex = state.images.find(i => i.path === path);
+                    if (ex) ex.dataUrl = dataUrl; else state.images.push({ path, dataUrl });
+                } catch { showToast(`Error con ${file.name}`, true); }
+            }
+            document.getElementById('img-filename').value = ''; e.target.value = '';
+            saveToLocalStorage(); refreshAllViews(); showToast('Imágenes convertidas a .webp');
+        }
+        function convertToWebp(file, resize) {
+            return new Promise((resolve, reject) => {
+                const r = new FileReader();
+                r.onload = ev => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const c = document.createElement('canvas');
+                        c.width = resize ? resize.w : img.width;
+                        c.height = resize ? resize.h : img.height;
+                        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                        resolve(c.toDataURL('image/webp', 0.9));
+                    };
+                    img.onerror = reject; img.src = ev.target.result;
+                };
+                r.onerror = reject; r.readAsDataURL(file);
+            });
+        }
+        function renderImagesGallery() {
+            const el = document.getElementById('images-gallery');
+            document.getElementById('images-count').textContent = state.images.length;
+            el.innerHTML = state.images.length ? state.images.map((img, i) => `
+                <div class="rounded-xl overflow-hidden bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                    <div class="aspect-square flex items-center justify-center p-2 bg-white dark:bg-slate-900 relative">
+                        <img src="${img.dataUrl}" class="max-w-full max-h-full object-contain">
+                        <button onclick="state.images.splice(${i},1);saveToLocalStorage();refreshAllViews();" class="absolute top-1.5 right-1.5 p-1.5 rounded-lg bg-rose-500 text-white cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                    <p class="p-2 text-[10px] font-mono text-mandarin-600 dark:text-mandarin-400 truncate border-t border-slate-200 dark:border-slate-800">${escapeHtml(img.path)}</p>
+                </div>`).join('') : `<p class="col-span-full text-sm text-slate-400 text-center py-8 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl">Sin imágenes .webp.</p>`;
+            lucide.createIcons();
+        }
+        function clearAllImages() {
+            if (!state.images.length) return;
+            showConfirm('¿Borrar imágenes?', 'Se eliminarán todas las imágenes .webp.', () => { state.images = []; saveToLocalStorage(); refreshAllViews(); showToast('Imágenes borradas'); });
+        }
+
+        // ============================================================
+        // 11. EXPORTACIÓN / IMPORTACIÓN ZIP Y BACKUP JSON
+        // ============================================================
+        function updateSettings() {
+            state.settings.DataPackID = document.getElementById('set-id').value.trim();
+            state.settings.Version = document.getElementById('set-version').value.trim();
+            state.settings.DataPackAuthor = document.getElementById('set-author').value;
+            state.settings.TemplateName = document.getElementById('set-template').value;
+            state.settings.DataPackNotes = document.getElementById('set-notes').value;
+            saveToLocalStorage();
+        }
+        function syncSettingsUI() {
+            const s = state.settings;
+            document.getElementById('set-id').value = s.DataPackID || 'mandarium_2026';
+            document.getElementById('set-version').value = s.Version || '1.0';
+            document.getElementById('set-author').value = s.DataPackAuthor || '';
+            document.getElementById('set-template').value = s.TemplateName || 'default';
+            document.getElementById('set-notes').value = s.DataPackNotes || '';
+        }
+        async function exportZip() {
+            if (typeof JSZip === 'undefined') return showToast('JSZip no cargado', true);
+            const zip = new JSZip();
+            const s = state.settings;
+            zip.file('settings.csv', [`DataPackID,${escapeCsv(s.DataPackID || 'mandarium_2026')}`, `Version,${escapeCsv(s.Version || '1.0')}`, `TemplateName,${escapeCsv(s.TemplateName || 'default')}`, `DataPackAuthor,${escapeCsv(s.DataPackAuthor || '')}`, `DataPackNotes,${escapeCsv(s.DataPackNotes || '')}`].join('\n'));
+            zip.file('competitions.csv', ['CompetitionID,CompetitionName,Country,Tier', ...state.leagues.map(l => `${escapeCsv(l.id)},${escapeCsv(l.name)},${escapeCsv(l.country || '')},${l.tier || 1}`)].join('\n'));
+            zip.file('stadiums.csv', ['StadiumID,StadiumName,City,Capacity', ...state.stadiums.map(st => `${escapeCsv(st.id)},${escapeCsv(st.name)},${escapeCsv(st.city || '')},${escapeCsv(st.capacity || '')}`)].join('\n'));
+            zip.file('clubs.csv', ['ClubID,ClubName,ShortName,Country,StadiumID,CompetitionID,Level', ...state.clubs.map(c => `${escapeCsv(c.id)},${escapeCsv(c.name)},${escapeCsv(c.short || '')},${escapeCsv(c.country || '')},${escapeCsv(c.stadiumId || '')},${escapeCsv(c.leagueId || '')},${c.level || 70}`)].join('\n'));
+            zip.file('players.csv', ['PlayerID,PlayerName,Position,Age,Nationality,ClubID,Rating,Potential', ...state.players.map(p => `${escapeCsv(p.id)},${escapeCsv(p.name)},${escapeCsv(p.pos || 'MED')},${p.age || 20},${escapeCsv(p.nat || '')},${escapeCsv(p.clubId || '')},${p.rating || 75},${p.potential || 80}`)].join('\n'));
+            state.images.forEach(img => zip.file(img.path, img.dataUrl.split(',')[1], { base64: true }));
+
+            const blob = await zip.generateAsync({ type: 'blob' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = `${s.DataPackID || 'mandarium_2026'}.zip`;
+            document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+            showToast('¡Datapack ZIP exportado!');
+        }
+        async function importZipFile(e) {
+            const file = e.target.files[0]; if (!file) return;
+            try {
+                const zip = await JSZip.loadAsync(file);
+                const readCsv = async name => { const f = zip.file(name); if (!f) return []; return (await f.async('text')).split(/\r?\n/).map(l => l.trim()).filter(Boolean).slice(1).map(l => l.split(',')); };
+                const l = await readCsv('competitions.csv'); if (l.length) state.leagues = l.map(r => ({ id: r[0] || '', name: r[1] || '', country: r[2] || '', tier: parseInt(r[3], 10) || 1 })).filter(x => x.id && x.name);
+                const s = await readCsv('stadiums.csv'); if (s.length) state.stadiums = s.map(r => ({ id: r[0] || '', name: r[1] || '', city: r[2] || '', capacity: r[3] || '' })).filter(x => x.id && x.name);
+                const c = await readCsv('clubs.csv'); if (c.length) state.clubs = c.map(r => ({ id: r[0] || '', name: r[1] || '', short: r[2] || '', country: r[3] || '', stadiumId: r[4] || '', leagueId: r[5] || '', level: parseInt(r[6], 10) || 70 })).filter(x => x.id && x.name);
+                const p = await readCsv('players.csv'); if (p.length) state.players = p.map(r => ({ id: r[0] || '', name: r[1] || '', pos: r[2] || 'MED', age: parseInt(r[3], 10) || 20, nat: r[4] || '', clubId: r[5] || '', rating: parseInt(r[6], 10) || 75, potential: parseInt(r[7], 10) || 80 })).filter(x => x.id && x.name);
+                saveToLocalStorage(); refreshAllViews(); showToast('ZIP importado');
+            } catch { showToast('Error al leer el ZIP', true); }
+            e.target.value = '';
+        }
+        function exportJsonBackup() {
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = `backup_${state.settings.DataPackID || 'mandarium'}.json`;
+            a.click(); URL.revokeObjectURL(url); showToast('Backup JSON descargado');
+        }
+        function importJsonBackup(e) {
+            const f = e.target.files[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = ev => {
+                try { state = { ...state, ...JSON.parse(ev.target.result) }; syncSettingsUI(); saveToLocalStorage(); refreshAllViews(); showToast('Backup JSON restaurado'); }
+                catch { showToast('Archivo JSON inválido', true); }
+            };
+            r.readAsText(f); e.target.value = '';
+        }
+
+        // ============================================================
+        // 12. UTILIDADES GENERALES
+        // ============================================================
+        function refreshDropdowns() {
+            const set = (id, html) => { const el = document.getElementById(id); if (!el) return; const v = el.value; el.innerHTML = html; el.value = v; };
+            set('club-stadium', `<option value="">Sin estadio</option>` + state.stadiums.map(s => `<option value="${escapeAttr(s.id)}">${escapeHtml(s.name)} (#${escapeHtml(s.id)})</option>`).join(''));
+            set('club-league', `<option value="">Sin liga</option>` + state.leagues.map(l => `<option value="${escapeAttr(l.id)}">${escapeHtml(l.name)} (#${escapeHtml(l.id)})</option>`).join(''));
+            set('p-club', `<option value="">Agente libre</option>` + state.clubs.map(c => `<option value="${escapeAttr(c.id)}">${escapeHtml(c.name)} (#${escapeHtml(c.id)})</option>`).join(''));
+            set('player-filter-club', `<option value="">Todos los clubes</option>` + state.clubs.map(c => `<option value="${escapeAttr(c.id)}">${escapeHtml(c.name)}</option>`).join(''));
+        }
+        function updateAutoBadges() {
+            document.getElementById('club-id-badge').textContent = document.getElementById('club-edit-id').value ? `Edit #${document.getElementById('club-edit-id').value}` : `ID #${getNextId(state.clubs)}`;
+            document.getElementById('player-id-badge').textContent = document.getElementById('p-edit-id').value ? `Edit #${document.getElementById('p-edit-id').value}` : `ID #${getNextId(state.players)}`;
+            document.getElementById('stad-id-badge').textContent = document.getElementById('stad-edit-id').value ? `Edit #${document.getElementById('stad-edit-id').value}` : `ID #${getNextId(state.stadiums)}`;
+            document.getElementById('league-id-badge').textContent = document.getElementById('league-edit-id').value ? `Edit #${document.getElementById('league-edit-id').value}` : `ID #${getNextId(state.leagues)}`;
+        }
+        function refreshAllViews() {
+            ['clubs', 'players', 'stadiums', 'leagues', 'images'].forEach(k => {
+                const st = document.getElementById(`stat-${k}`); if (st) st.textContent = state[k].length;
+                const bd = document.getElementById(`d-badge-${k}`); if (bd) bd.textContent = state[k].length;
+            });
+            refreshDropdowns(); renderClubs(); renderPlayers(); renderStadiums(); renderLeagues(); renderImagesGallery(); runValidator(); updateAutoBadges();
+        }
+        function saveToLocalStorage() { if (prefs.autosave) try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} }
+        function loadFromLocalStorage() { try { const r = localStorage.getItem(STORAGE_KEY); if (r) state = { ...state, ...JSON.parse(r) }; } catch {} }
+        function confirmResetAll() {
+            showConfirm('¿Reiniciar Proyecto?', 'Se borrarán todos los clubes, jugadores, estadios, ligas e imágenes guardadas.', () => {
+                localStorage.removeItem(STORAGE_KEY);
+                state = { settings: { DataPackID: 'mandarium_2026', Version: '1.0', TemplateName: 'default', DataPackAuthor: '', DataPackNotes: '' }, leagues: [], stadiums: [], clubs: [], players: [], images: [] };
+                syncSettingsUI(); refreshAllViews(); showToast('Proyecto reiniciado');
+            });
+        }
+        let toastTimer;
+        function showToast(msg, isError = false, duration = 2600) {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            t.className = `fixed bottom-20 lg:bottom-6 right-4 z-50 px-4 py-3 rounded-2xl font-bold text-sm shadow-2xl flex items-center gap-2 ${isError ? 'bg-rose-500 text-white' : 'bg-mandarin-500 text-white'}`;
+            t.classList.remove('hidden'); clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.classList.add('hidden'), duration);
+        }
+        let pendingConfirm = null;
+        function showConfirm(title, msg, onOk) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = msg;
+            pendingConfirm = onOk; document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+        function closeConfirmModal() { document.getElementById('confirm-modal').classList.add('hidden'); pendingConfirm = null; }
+        document.getElementById('confirm-ok-btn').addEventListener('click', () => { if (pendingConfirm) pendingConfirm(); closeConfirmModal(); });
+        function escapeCsv(v) { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }
+        function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]); }
+        function escapeAttr(s) { return String(s ?? '').replace(/'/g, "\\'"); }
+    </script>
+</body>
+</html>
